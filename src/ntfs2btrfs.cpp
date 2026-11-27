@@ -2098,7 +2098,13 @@ static void add_inode(root& r, uint64_t inode, uint64_t ntfs_inode, bool& is_dir
                         if (last_vcn < att.Form.Nonresident.LowestVcn)
                             mappings.emplace_back(0, last_vcn, att.Form.Nonresident.LowestVcn - last_vcn);
 
-                        read_nonresident_mappings(att, mappings2, cluster_size, vdl);
+                        // Include padding clusters when deciding whether the final compression unit is stored raw.
+                        auto mapped_bytes = vdl;
+                        if (compression_unit != 0) {
+                            const auto unit_bytes = (uint64_t)cluster_size << compression_unit;
+                            mapped_bytes = sector_align(vdl, unit_bytes);
+                        }
+                        read_nonresident_mappings(att, mappings2, cluster_size, mapped_bytes);
 
                         mappings.splice(mappings.end(), mappings2);
                     }
